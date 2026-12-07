@@ -18,9 +18,8 @@ import path from 'node:path';
 import { signIn, api } from './generate-sheets.mjs';
 import { writeRead } from './build-read.mjs';
 import { sheetSchema } from './lib/sheets.mjs';
-import { resolveProvider } from '../api/_providers.js';
 import { withPatience } from './lib/patiently.mjs';
-import { subscriptionConfig, useSubscription, stage, usageReport } from './lib/claude-code.mjs';
+import { subscriptionConfig, useSubscription, stage, usageReport, paidProvider } from './lib/claude-code.mjs';
 
 const SUPABASE_URL = (process.env.SUPABASE_URL || 'https://ejiwgvlinlffkyycuyym.supabase.co').replace(/\/+$/, '');
 const SUPABASE_ANON_KEY = process.env.SUPABASE_ANON_KEY || 'sb_publishable__OrrC8MkIV5w5f5uhv622A_6E9OhGl2';
@@ -112,7 +111,7 @@ async function main() {
   const onSub = useSubscription(process.env, 'SHEET_PROVIDER');
   let cfg;
   if (onSub) { cfg = withPatience(subscriptionConfig(process.env).translator, log); }
-  else if (!TEXT_ONLY) { cfg = withPatience(resolveProvider(process.env), log); }
+  else if (!TEXT_ONLY) { cfg = withPatience(paidProvider(process.env), log); }
   if (cfg) cfg.timeoutMs = Number(process.env.DURU_CALL_TIMEOUT_MS) || 240000;
   if (cfg) log('model: ' + cfg.label + ' / ' + cfg.model);
 

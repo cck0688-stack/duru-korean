@@ -33,10 +33,9 @@ import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { resolveProvider } from '../api/_providers.js';
 import { sheetSchema, unnumbered, MAKING_OF, SHELVES } from './lib/sheets.mjs';
 import { withPatience } from './lib/patiently.mjs';
-import { subscriptionAccount, useSubscription } from './lib/claude-code.mjs';
+import { subscriptionAccount, useSubscription, paidProvider } from './lib/claude-code.mjs';
 import { renderSheet, labelsFor, frameText } from './pdf/render.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -332,7 +331,7 @@ export function seenIn(text, line) {
 export async function run() {
   const cfg = withPatience(useSubscription(process.env, 'SHEET_PROVIDER')
     ? subscriptionAccount(process.env.RELAYOUT_MODEL || 'sonnet')
-    : resolveProvider(process.env), log);
+    : paidProvider(process.env), log);
   cfg.timeoutMs = Number(process.env.DURU_CALL_TIMEOUT_MS) || 240000;
   log('새 편집으로 다시 찍기' + (DRY ? ' (연습 — 아무것도 바꾸지 않습니다)' : '') + ' · 읽기: ' + cfg.label + ' / ' + cfg.model);
 

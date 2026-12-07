@@ -6,9 +6,8 @@
 // Nothing is published or saved to the site. generate-drafts.mjs follows the plan when
 // content/blog-plan/plan.json is on the deploy branch (the owner moves it there after reading PLAN.md).
 import fs from 'node:fs';
-import { resolveProvider } from '../api/_providers.js';
 import { withPatience } from './lib/patiently.mjs';
-import { useSubscription, subscriptionAccount, usageReport } from './lib/claude-code.mjs';
+import { useSubscription, subscriptionAccount, usageReport, paidProvider } from './lib/claude-code.mjs';
 import { READER, schema, parse, overlap, isBanned } from './lib/generate.mjs';
 import { seasonFor, questionsFor } from './lib/season.mjs';
 
@@ -50,7 +49,7 @@ log('사이트의 글 ' + rows.length + '편을 읽었습니다');
 
 const cfg = withPatience(useSubscription(process.env, 'BLOG_PROVIDER')
   ? Object.assign(subscriptionAccount(process.env.BLOG_MODEL || 'opus'), { timeoutMs: 600000 })
-  : resolveProvider(process.env), log);
+  : paidProvider(process.env), log);
 const strict = cfg.provider.strictSchema !== false;
 
 const closeTo = (topic, pool) => Math.max(0, ...pool.map((r) => Math.max(overlap(topic, r.topic || ''), overlap(topic, r.title || ''))));

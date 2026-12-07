@@ -13,9 +13,8 @@
 //
 //   node scripts/post-sources.mjs [--find="수고"] [--dry-run] [--limit=N]
 
-import { resolveProvider } from '../api/_providers.js';
 import { withPatience } from './lib/patiently.mjs';
-import { useSubscription, subscriptionAccount } from './lib/claude-code.mjs';
+import { useSubscription, subscriptionAccount, paidProvider } from './lib/claude-code.mjs';
 import { postReferences } from './lib/generate.mjs';
 
 const SUPABASE_URL = (process.env.SUPABASE_URL || 'https://ejiwgvlinlffkyycuyym.supabase.co').replace(/\/+$/, '');
@@ -51,7 +50,7 @@ async function rest(token, p, init = {}) {
 async function main() {
   const cfg = withPatience(useSubscription(process.env, 'BLOG_PROVIDER')
     ? Object.assign(subscriptionAccount(process.env.BLOG_MODEL || 'sonnet'), { timeoutMs: 300000 })
-    : resolveProvider(process.env), log);
+    : paidProvider(process.env), log);
   let token = await signIn();
 
   let have;

@@ -11,8 +11,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { withPatience } from './lib/patiently.mjs';
-import { useSubscription, subscriptionAccount, usageReport } from './lib/claude-code.mjs';
-import { resolveProvider } from '../api/_providers.js';
+import { useSubscription, subscriptionAccount, usageReport, paidProvider } from './lib/claude-code.mjs';
 import { writeOne } from './lib/generate.mjs';
 import { pickVoice } from './lib/voices.mjs';
 
@@ -43,7 +42,7 @@ fs.mkdirSync(out, { recursive: true });
 
 const cfg = withPatience(useSubscription(process.env, 'BLOG_PROVIDER')
   ? Object.assign(subscriptionAccount(process.env.BLOG_MODEL || 'sonnet'), { timeoutMs: 300000 })
-  : resolveProvider(process.env), log);
+  : paidProvider(process.env), log);
 log('글쓰기: ' + cfg.label + ' · ' + cfg.model);
 
 const all = await get('posts?select=id,title,topic,category,slug,body&order=post_date.desc&limit=1000');

@@ -845,6 +845,19 @@ AI 작업 환경은 외부 접속이 차단되어 있어 로컬 테스트만 가
 
 5. **비밀번호·키가 보이는 화면은 캡처하지 않습니다.** 노출되면 교체.
 
+### 모델 비용 — 유료 API는 허락받고만
+
+- 자동 배치(워크플로)는 **Claude 구독**으로만 씁니다. 구독 토큰이 없거나
+  만료됐거나 `AI_PROVIDER=api`로 남아 있어도 `OPENAI_API_KEY` 같은 유료
+  API로 저절로 넘어가지 않고, 그 자리에서 멈춥니다(종료 코드 2, 한국어 안내).
+- 꼭 유료로 돌려야 할 때만 **수동 실행**(Run workflow)에서
+  `allow_paid_api`를 켭니다. 예약(cron) 실행에는 이 스위치가 없어서
+  절대 켜지지 않습니다. 구현은 `scripts/lib/claude-code.mjs`의
+  `paidProvider`, 워크플로의 `ALLOW_PAID_API`입니다.
+- 사이트 방문자가 쓰는 실시간 번역(`api/translate.js` 등)은 그대로입니다.
+  이 차단은 `scripts/`의 배치에만 걸립니다.
+- 확인: `npm test` (`test/paid-api-guard.test.mjs`)
+
 ### 보고 원칙
 
 - 확인한 것과 확인 못 한 것을 **반드시 구분해서** 말합니다.
