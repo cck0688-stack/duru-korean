@@ -5,8 +5,7 @@
 // The page polls api/rewrite-post for that file. Nothing on the site changes here.
 import fs from 'node:fs';
 import { withPatience } from './lib/patiently.mjs';
-import { useSubscription, subscriptionAccount } from './lib/claude-code.mjs';
-import { resolveProvider } from '../api/_providers.js';
+import { useSubscription, subscriptionAccount, paidProvider } from './lib/claude-code.mjs';
 import { READER, schema, parse, plain } from './lib/generate.mjs';
 
 const job = process.env.JOB || '';
@@ -19,7 +18,7 @@ try {
   if (!String(d.body || '').trim() || !String(d.ask || '').trim()) throw new Error('draft or note missing');
   const cfg = withPatience(useSubscription(process.env, 'BLOG_PROVIDER')
     ? Object.assign(subscriptionAccount(process.env.BLOG_MODEL || 'sonnet'), { timeoutMs: 300000 })
-    : resolveProvider(process.env), log);
+    : paidProvider(process.env), log);
   const strict = cfg.provider.strictSchema !== false;
   const system = [
     READER, '',

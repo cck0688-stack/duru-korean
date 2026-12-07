@@ -33,9 +33,8 @@ import { csv, fromDrive, prepare, judge, parseHangul, overflowPt } from './lib/e
 import { renderSheet } from './pdf/render.mjs';
 import { writeRead } from './build-read.mjs';
 import { LANGUAGE_NAMES } from '../api/_providers.js';
-import { subscriptionConfig, useSubscription } from './lib/claude-code.mjs';
+import { subscriptionConfig, useSubscription, paidProvider } from './lib/claude-code.mjs';
 import { withPatience } from './lib/patiently.mjs';
-import { resolveProvider } from '../api/_providers.js';
 
 const SUPABASE_URL = (process.env.SUPABASE_URL || 'https://ejiwgvlinlffkyycuyym.supabase.co').replace(/\/+$/, '');
 const SUPABASE_ANON_KEY = process.env.SUPABASE_ANON_KEY || 'sb_publishable__OrrC8MkIV5w5f5uhv622A_6E9OhGl2';
@@ -113,7 +112,7 @@ async function main() {
   if (SHELF === 'hangul') {
     cfg = useSubscription(process.env, 'SHEET_PROVIDER')
       ? withPatience(subscriptionConfig(process.env).translator, log)
-      : withPatience(resolveProvider(process.env), log);
+      : withPatience(paidProvider(process.env), log);
     cfg.timeoutMs = 240000;
   }
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });

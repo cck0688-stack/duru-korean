@@ -7,8 +7,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { withPatience } from './lib/patiently.mjs';
-import { useSubscription, subscriptionAccount, usageReport } from './lib/claude-code.mjs';
-import { resolveProvider } from '../api/_providers.js';
+import { useSubscription, subscriptionAccount, usageReport, paidProvider } from './lib/claude-code.mjs';
 import { translateDraft, studyDraft } from './lib/mt.mjs';
 
 const SUPABASE_URL = (process.env.SUPABASE_URL || 'https://ejiwgvlinlffkyycuyym.supabase.co').replace(/\/+$/, '');
@@ -32,7 +31,7 @@ const only = (arg('only') || '').split(',').filter(Boolean);
 const files = fs.readdirSync(dir).filter((f) => f.endsWith('.json') && (!only.length || only.includes(f.slice(0, -5))));
 const cfg = withPatience(useSubscription(process.env, 'BLOG_PROVIDER')
   ? Object.assign(subscriptionAccount(process.env.BLOG_MODEL || 'sonnet'), { timeoutMs: 300000 })
-  : resolveProvider(process.env), log);
+  : paidProvider(process.env), log);
 let token = DRY ? null : await signIn();
 
 for (const f of files) {

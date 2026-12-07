@@ -25,9 +25,8 @@
 //   --dry-run   write nothing; print what would have been saved
 //   --only=travel,dining   just those categories
 
-import { resolveProvider } from '../api/_providers.js';
 import { withPatience } from './lib/patiently.mjs';
-import { useSubscription, subscriptionAccount, usageReport } from './lib/claude-code.mjs';
+import { useSubscription, subscriptionAccount, usageReport, paidProvider } from './lib/claude-code.mjs';
 import { writeOne, TITLE_FORMS, plain } from './lib/generate.mjs';
 import { buildIndex, headings, tailOf } from './lib/related.mjs';
 import { seasonFor, questionsFor, seoulToday, seoulDate } from './lib/season.mjs';
@@ -170,10 +169,11 @@ async function main() {
     // Asks again when a connection drops or a model runs out of time,
     // thinking less each time — see lib/patiently.mjs.
     // On the owner's Claude subscription when its token is here (see
-    // lib/claude-code.mjs); otherwise an API key, as before.
+    // lib/claude-code.mjs); otherwise an API key, and only when this
+    // run was allowed to pay for one (paidProvider).
     cfg = withPatience(useSubscription(process.env, 'BLOG_PROVIDER')
       ? Object.assign(subscriptionAccount(process.env.BLOG_MODEL || 'sonnet'), { timeoutMs: 300000 })
-      : resolveProvider(process.env), log);
+      : paidProvider(process.env), log);
   } catch (err) {
     log('글을 쓸 수 없습니다:', err.message);
     process.exit(1);
