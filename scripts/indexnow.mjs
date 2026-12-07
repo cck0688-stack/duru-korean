@@ -26,6 +26,7 @@ const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SITE = 'https://www.durukorean.com';
 const HOST = 'www.durukorean.com';
 const ENDPOINT = 'https://api.indexnow.org/indexnow';
+const NAVER_ENDPOINT = 'https://searchadvisor.naver.com/indexnow';
 const SUPABASE_URL = (process.env.SUPABASE_URL || 'https://ejiwgvlinlffkyycuyym.supabase.co').replace(/\/+$/, '');
 const SUPABASE_ANON_KEY = process.env.SUPABASE_ANON_KEY || 'sb_publishable__OrrC8MkIV5w5f5uhv622A_6E9OhGl2';
 const LANGS = ['en', 'vi', 'es', 'id', 'pt-BR', 'ko', 'ja', 'zh', 'fr', 'de'];
@@ -102,6 +103,20 @@ export async function submit(urls, k, { tries = 6, pauseMs = 60000 } = {}) {
         continue;
       }
       throw new Error('IndexNow ' + res.status + ': ' + text);
+    }
+    // Naver also takes IndexNow at its own address; send there too so a
+    // late or dropped relay from the shared endpoint does not matter.
+    // Best effort: a failure here never stops the run.
+    try {
+      const nv = await fetch(NAVER_ENDPOINT, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json; charset=utf-8' },
+        body: JSON.stringify({ host: HOST, key: k, keyLocation: SITE + '/' + k + '.txt', urlList: chunk }),
+        signal: AbortSignal.timeout(30000)
+      });
+      console.log('IndexNow (Naver) ' + nv.status);
+    } catch (e) {
+      console.log('IndexNow (Naver) 전송 실패 — 건너뜁니다: ' + e.message);
     }
     sent += chunk.length;
   }
