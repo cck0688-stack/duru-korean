@@ -46,6 +46,18 @@
       "destination": "/api/sitemap"
     },
     {
+      "source": "/sitemap-pages.xml",
+      "destination": "/api/sitemap?part=pages"
+    },
+    {
+      "source": "/sitemap-posts-:n.xml",
+      "destination": "/api/sitemap?part=posts&n=:n"
+    },
+    {
+      "source": "/sitemap-resources-:n.xml",
+      "destination": "/api/sitemap?part=resources&n=:n"
+    },
+    {
       "source": "/blog",
       "destination": "/blog.html"
     },

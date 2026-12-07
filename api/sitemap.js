@@ -1,4 +1,4 @@
-// DURU KOREAN — /sitemap.xml
+// DURU KOREAN — /sitemap.xml (an index) and its parts
 //
 // Every public page in every language, each entry naming the other
 // languages' addresses for it (hreflang), so a search engine indexes
@@ -93,9 +93,55 @@ async function publishedPosts() {
   }
 }
 
+// Search engines cap one sitemap file (Naver stops reading a little over
+// 20 MB; the protocol allows 50 MB / 50,000 URLs). Every item has ten
+// language addresses with hreflang, so the full list grew past that.
+// /sitemap.xml is therefore an index of small files:
+//   /sitemap-pages.xml, /sitemap-posts-<n>.xml, /sitemap-resources-<n>.xml
+// each holding at most CHUNK items (CHUNK x 10 URLs, about 3 MB).
+export const CHUNK = 200;
+
+function chunkCount(n) {
+  return Math.max(1, Math.ceil(n / CHUNK));
+}
+
+export function buildIndex(postCount, resourceCount) {
+  const files = ['/sitemap-pages.xml']
+    .concat(Array.from({ length: chunkCount(postCount) }, (_, i) => '/sitemap-posts-' + (i + 1) + '.xml'))
+    .concat(Array.from({ length: chunkCount(resourceCount) }, (_, i) => '/sitemap-resources-' + (i + 1) + '.xml'));
+  return '<?xml version="1.0" encoding="UTF-8"?>\n' +
+    '<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
+    files.map((f) => '  <sitemap><loc>' + esc(SITE + f) + '</loc></sitemap>').join('\n') +
+    '\n</sitemapindex>\n';
+}
+
+function slice(rows, n) {
+  const i = Math.max(1, parseInt(n, 10) || 1) - 1;
+  return rows.slice(i * CHUNK, (i + 1) * CHUNK);
+}
+
+function wrap(body) {
+  return '<?xml version="1.0" encoding="UTF-8"?>\n' +
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" ' +
+    'xmlns:xhtml="http://www.w3.org/1999/xhtml">\n' + body + '\n</urlset>\n';
+}
+
 export default async function handler(req, res) {
-  const [posts, resources] = await Promise.all([publishedPosts(), publishedResources()]);
-  const xml = build(posts, resources);
+  const q = req.query || {};
+  const part = String(q.part || '');
+  let xml;
+  if (part === 'pages') {
+    xml = wrap(PAGES.map((p) => entries(p)).join('\n'));
+  } else if (part === 'posts') {
+    const rows = slice((await publishedPosts()).filter((p) => p && p.slug), q.n);
+    xml = wrap(rows.map((p) => entries('/blog/post/' + encodeURIComponent(p.slug), p.updated_at || p.created_at)).join('\n'));
+  } else if (part === 'resources') {
+    const rows = slice((await publishedResources()).filter((r) => r && r.id), q.n);
+    xml = wrap(rows.map((r) => entries('/resource/' + encodeURIComponent(r.id), r.updated_at || r.first_published_at || r.created_at)).join('\n'));
+  } else {
+    const [posts, resources] = await Promise.all([publishedPosts(), publishedResources()]);
+    xml = buildIndex(posts.filter((p) => p && p.slug).length, resources.filter((r) => r && r.id).length);
+  }
   res.setHeader('Content-Type', 'application/xml; charset=utf-8');
   res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=3600, stale-while-revalidate=86400');
   res.status(200).send(xml);
