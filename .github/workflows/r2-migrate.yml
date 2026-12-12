@@ -6,9 +6,9 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: 'test, copy or presign (does a signed link to a copied file work?)'
+        description: 'test, copy, presign (does a signed link to a copied file work?) or check (is every published file in R2? read-only)'
         type: choice
-        options: [test, copy, presign]
+        options: [test, copy, presign, check]
         default: test
 permissions:
   contents: read
@@ -49,6 +49,16 @@ jobs:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
         run: node scripts/r2-presign-check.mjs
+      - name: Check every published file is in R2
+        if: inputs.mode == 'check'
+        env:
+          DURU_BOT_EMAIL: ${{ secrets.DURU_BOT_EMAIL }}
+          DURU_BOT_PASSWORD: ${{ secrets.DURU_BOT_PASSWORD }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          aws s3 ls "s3://$R2_BUCKET/" --recursive --endpoint-url "$R2_ENDPOINT" > listing.txt
+          node scripts/r2-check.mjs --listing=listing.txt
       - name: Download from Supabase
         if: inputs.mode == 'copy'
         env:
