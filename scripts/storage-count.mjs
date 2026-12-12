@@ -6,12 +6,13 @@ const login = await fetch(SUPABASE_URL + '/auth/v1/token?grant_type=password', {
   body: JSON.stringify({ email: process.env.DURU_BOT_EMAIL, password: process.env.DURU_BOT_PASSWORD }) });
 const token = (await login.json()).access_token; if (!token) throw new Error('로그인 실패');
 const h = { apikey: KEY, Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' };
-const buckets = await (await fetch(SUPABASE_URL + '/storage/v1/bucket', { headers: h })).json();
+// The bot (an admin of the site, not of the project) cannot list buckets, so the ones the site uses are named.
+const buckets = ['resources', 'resource-drafts', 'resource-covers', 'blog-photos', 'avatars', 'community'].map((name) => ({ name }));
 const mb = (n) => (n / 1048576).toFixed(1) + ' MB';
 async function walk(bucket, prefix, acc) {
   for (let offset = 0; ; offset += 1000) {
     const r = await fetch(SUPABASE_URL + '/storage/v1/object/list/' + bucket, { method: 'POST', headers: h, body: JSON.stringify({ prefix, limit: 1000, offset, sortBy: { column: 'name', order: 'asc' } }) });
-    if (!r.ok) { console.log('  목록 실패 ' + bucket + '/' + prefix + ' ' + r.status); return; }
+    if (!r.ok) { if (r.status !== 404) console.log('  목록 실패 ' + bucket + '/' + prefix + ' ' + r.status); return; }
     const items = await r.json();
     for (const it of items) {
       if (it.id == null) await walk(bucket, prefix + it.name + '/', acc);
@@ -21,10 +22,10 @@ async function walk(bucket, prefix, acc) {
   }
 }
 let total = 0;
-for (const b of Array.isArray(buckets) ? buckets : []) {
+for (const b of buckets) {
   const acc = { n: 0, bytes: 0, sample: [] };
   await walk(b.name, '', acc);
   total += acc.bytes;
-  console.log(b.name + ' (' + (b.public ? '공개' : '비공개') + '): 파일 ' + acc.n + '개 · ' + mb(acc.bytes) + (acc.sample.length ? ' · 예 ' + acc.sample.join(', ') : ''));
+  console.log(b.name + ': 파일 ' + acc.n + '개 · ' + mb(acc.bytes) + (acc.sample.length ? ' · 예 ' + acc.sample.join(', ') : ''));
 }
 console.log('합계 ' + mb(total));
