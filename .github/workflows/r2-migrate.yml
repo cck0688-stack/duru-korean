@@ -8,7 +8,7 @@ on:
       mode:
         description: 'test, copy, presign (does a signed link to a copied file work?) or check (is every published file in R2? read-only)'
         type: choice
-        options: [test, copy, presign, check]
+        options: [test, copy, presign, check, free-supabase-dry, free-supabase]
         default: test
 permissions:
   contents: read
@@ -59,6 +59,16 @@ jobs:
         run: |
           aws s3 ls "s3://$R2_BUCKET/" --recursive --endpoint-url "$R2_ENDPOINT" > listing.txt
           node scripts/r2-check.mjs --listing=listing.txt
+      - name: Take the worksheet files out of Supabase (only those R2 has at the same size)
+        if: startsWith(inputs.mode, 'free-supabase')
+        env:
+          DURU_BOT_EMAIL: ${{ secrets.DURU_BOT_EMAIL }}
+          DURU_BOT_PASSWORD: ${{ secrets.DURU_BOT_PASSWORD }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          aws s3 ls "s3://$R2_BUCKET/" --recursive --endpoint-url "$R2_ENDPOINT" > listing.txt
+          if [ "${{ inputs.mode }}" = "free-supabase" ]; then node scripts/free-supabase-files.mjs --listing=listing.txt --delete; else node scripts/free-supabase-files.mjs --listing=listing.txt; fi
       - name: Download from Supabase
         if: inputs.mode == 'copy'
         env:
