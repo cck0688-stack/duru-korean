@@ -29,3 +29,13 @@ for (const b of buckets) {
   console.log(b.name + ': 파일 ' + acc.n + '개 · ' + mb(acc.bytes) + (acc.sample.length ? ' · 예 ' + acc.sample.join(', ') : ''));
 }
 console.log('합계 ' + mb(total));
+
+// Second way (owner, 2026-12-13): open some of the deleted files one by one; each must be gone.
+const sample = await (await fetch(SUPABASE_URL + '/rest/v1/resource_files?select=storage_key&published=eq.true&storage_key=not.is.null&order=id.asc&limit=40&offset=' + Math.floor(Math.random() * 8000), { headers: h })).json();
+let gone = 0, still = [];
+for (const f of sample) {
+  const r = await fetch(SUPABASE_URL + '/storage/v1/object/authenticated/resources/' + f.storage_key.split('/').map(encodeURIComponent).join('/'), { headers: h });
+  if (r.ok) still.push(f.storage_key); else gone += 1;
+  await r.arrayBuffer().catch(() => {});
+}
+console.log('지운 파일 표본 ' + sample.length + '개를 직접 열어 봄: 없음 ' + gone + ' · 아직 열림 ' + still.length + (still.length ? ' → ' + still.slice(0, 5).join(', ') : ''));
