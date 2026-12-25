@@ -18,10 +18,19 @@
 // must fit, returned as structured_output. It is shaped like the other
 // providers (chat(cfg, system, user, schema) → JSON text), so the
 // sheets, the reviewer and the translations use it without knowing.
+//
+// The API key is the fallback, and it is never taken on its own. A
+// scheduled run whose token has expired (or whose AI_PROVIDER was left
+// at `api`) used to drop to OPENAI_API_KEY and pay for every call
+// without anyone asking; now the batch runs stop instead, and say so.
+// paidProvider() below is the only way a script reaches an API key,
+// and only a run that says ALLOW_PAID_API=true (a manual dispatch with
+// allow_paid_api on) gets past it. The website's own functions
+// (api/*.js) do not come through here and keep working as before.
 
 import { spawn } from 'node:child_process';
 import os from 'node:os';
-import { TranslateError } from '../../api/_providers.js';
+import { TranslateError, resolveProvider } from '../../api/_providers.js';
 
 // A token pasted into the secret can carry line breaks; the header refuses them.
 if (process.env.CLAUDE_CODE_OAUTH_TOKEN) process.env.CLAUDE_CODE_OAUTH_TOKEN = process.env.CLAUDE_CODE_OAUTH_TOKEN.replace(/\s+/g, '');
@@ -184,6 +193,42 @@ export function useSubscription(env = process.env, own) {
   if (String(env.AI_PROVIDER || '').toLowerCase() === 'api') return false;
   if (own && String(env[own] || '').toLowerCase() === 'api') return false;
   return true;
+}
+
+// ── Paying for an API call is opt-in, per run ────────────────────────
+//
+// What the subscription runs against is the plan's allowance, not a
+// bill. An API key is a bill: every call is money, and the fallback
+// above picks one up silently — a token that expired, a variable left
+// at AI_PROVIDER=api, and the morning's run writes eight posts on
+// OPENAI_API_KEY and charges the owner for them.
+//
+// So a batch run never reaches an API key by itself. It says so and
+// stops (exit 2, a different code from a run that failed) unless
+// ALLOW_PAID_API is exactly `true`, which no schedule sets and which
+// only a person can turn on for one manual dispatch (allow_paid_api).
+
+export const PAID_API_BLOCKED =
+  'Claude 구독 토큰이 없거나 비활성 상태이며, 자동 과금 방지를 위해 유료 API 사용이 차단되어 있습니다. ' +
+  '허락 후 수동 실행에서 allow_paid_api를 켜 주세요.';
+
+export function paidApiAllowed(env = process.env) {
+  return String(env.ALLOW_PAID_API == null ? '' : env.ALLOW_PAID_API).trim().toLowerCase() === 'true';
+}
+
+// resolveProvider() for scripts: the same account it would have picked,
+// once the run has said it may pay for one. The scripts call this where
+// they used to call resolveProvider(process.env) directly.
+export function paidProvider(env = process.env) {
+  if (!paidApiAllowed(env)) {
+    // The first line is an Actions annotation, so the reason shows on
+    // the run's page and not only in the log.
+    console.error('::error::' + PAID_API_BLOCKED);
+    console.error('(구독으로 쓰려면 CLAUDE_CODE_OAUTH_TOKEN 을 두고, AI_PROVIDER · SHEET_PROVIDER · ' +
+      'BLOG_PROVIDER · SIM_PROVIDER 를 api 로 두지 마세요.)');
+    process.exit(2);
+  }
+  return resolveProvider(env);
 }
 
 // One model on the subscription, shaped like resolveProvider()'s answer.

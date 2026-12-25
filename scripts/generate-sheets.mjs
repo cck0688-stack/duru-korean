@@ -50,13 +50,13 @@
 //
 //   node scripts/generate-sheets.mjs [--only=vocab,reading] [--count=3] [--dry-run]
 
-import { resolveProvider, LANGUAGE_NAMES, TranslateError } from '../api/_providers.js';
+import { LANGUAGE_NAMES, TranslateError } from '../api/_providers.js';
 import { planSubjects, writeSheet, reviewSheet, problemsWith, slugify, cleanKeyword, same, SHELVES } from './lib/sheets.mjs';
 import { auditSheet, fixSheet, sheetReferences, markProblems, translateChecked, normalizeLevel, shortenSheet } from './lib/proofread.mjs';
 import { pageBreakdown } from './pdf/check.mjs';
 import { writeRead } from './build-read.mjs';
 import { withPatience } from './lib/patiently.mjs';
-import { subscriptionConfig, useSubscription, stage, usageReport } from './lib/claude-code.mjs';
+import { subscriptionConfig, useSubscription, stage, usageReport, paidProvider } from './lib/claude-code.mjs';
 import { renderSheet } from './pdf/render.mjs';
 import { nextFromSyllabus, levelProblems, progress, SERIES_SHELVES } from './lib/curriculum.mjs';
 
@@ -666,7 +666,8 @@ export async function run() {
   // enough to write a worksheet, short enough to leave room for the
   // two further tries.
   // Which account pays: the owner's Claude subscription when its token
-  // is here (see lib/claude-code.mjs), otherwise an API key as before.
+  // is here (see lib/claude-code.mjs), otherwise an API key — taken
+  // only when this run was allowed to pay for one (paidProvider).
   // SHEET_PROVIDER=api forces the API even with the token present.
   const onSubscription = useSubscription(process.env, 'SHEET_PROVIDER');
   let cfg, writer;
@@ -677,7 +678,7 @@ export async function run() {
     cfg.timeoutMs = Number(process.env.DURU_CALL_TIMEOUT_MS) || 240000;
     writer.timeoutMs = Number(process.env.DURU_WRITE_TIMEOUT_MS) || 420000;
   } else {
-    cfg = withPatience(resolveProvider(process.env), log);
+    cfg = withPatience(paidProvider(process.env), log);
     cfg.timeoutMs = Number(process.env.DURU_CALL_TIMEOUT_MS) || 180000;
     // The writer: the larger model, given longer, because a sheet it is
     // still thinking about at three minutes is usually worth the fourth.

@@ -23,9 +23,8 @@
 //
 //   node scripts/sim/run.mjs tick [--dry-run] [--signups=N] [--replies=N] [--likes=N]
 
-import { resolveProvider } from '../../api/_providers.js';
 import { withPatience } from '../lib/patiently.mjs';
-import { useSubscription, subscriptionAccount } from '../lib/claude-code.mjs';
+import { useSubscription, subscriptionAccount, paidProvider } from '../lib/claude-code.mjs';
 import {
   simEnv, assertSimDatabase, rest, signUp, signIn, DETECT, LANGS, TOPICS,
   seoulNow, pick, between, shuffle, log
@@ -61,10 +60,11 @@ export async function tick() {
   const env = simEnv();
   await assertSimDatabase(env);
   // On the owner's Claude subscription when its token is here (see
-  // lib/claude-code.mjs); otherwise an API key, as before.
+  // lib/claude-code.mjs); otherwise an API key, and only when this
+  // run was allowed to pay for one (paidProvider).
   const cfg = withPatience(useSubscription(process.env, 'SIM_PROVIDER')
     ? subscriptionAccount(process.env.SIM_MODEL || 'sonnet')
-    : resolveProvider(process.env), log);
+    : paidProvider(process.env), log);
   cfg.effort = 'low';
   cfg.timeoutMs = 180000;
   log('작성: ' + cfg.label + ' / ' + cfg.model);

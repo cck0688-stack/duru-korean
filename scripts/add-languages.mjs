@@ -22,9 +22,9 @@
 //   node scripts/add-languages.mjs --report   (which languages each post can be read in)
 //   node scripts/add-languages.mjs --restudy  (also rebuild a word list made from an older body)
 
-import { resolveProvider, translate, LANGUAGES } from '../api/_providers.js';
+import { translate, LANGUAGES } from '../api/_providers.js';
 import { withPatience } from './lib/patiently.mjs';
-import { useSubscription, subscriptionAccount } from './lib/claude-code.mjs';
+import { useSubscription, subscriptionAccount, paidProvider } from './lib/claude-code.mjs';
 import { MT, translateInto, studyDraft } from './lib/mt.mjs';
 
 const SUPABASE_URL = (process.env.SUPABASE_URL || 'https://ejiwgvlinlffkyycuyym.supabase.co').replace(/\/+$/, '');
@@ -137,7 +137,7 @@ function report(posts) {
 async function main() {
   const cfg = withPatience(useSubscription(process.env, 'BLOG_PROVIDER')
     ? Object.assign(subscriptionAccount(process.env.BLOG_MODEL || 'sonnet'), { timeoutMs: 300000 })
-    : resolveProvider(process.env), log);
+    : paidProvider(process.env), log);
   log('새 언어: ' + NEW.join(', ') + ' · ' + cfg.label + ' / ' + cfg.model + (DRY ? ' · 연습 (저장하지 않음)' : ''));
 
   let token = await signIn();

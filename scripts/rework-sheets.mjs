@@ -34,14 +34,14 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { resolveProvider, LANGUAGE_NAMES } from '../api/_providers.js';
+import { LANGUAGE_NAMES } from '../api/_providers.js';
 import { reviewSheet, problemsWith, MAKING_OF } from './lib/sheets.mjs';
 import { auditSheet, fixSheet, diffSheets, markProblems, translateChecked, normalizeLevel, shortenSheet } from './lib/proofread.mjs';
 import { pageBreakdown } from './pdf/check.mjs';
 
 const pageCount = (pdf) => pageBreakdown(pdf).pages;
 import { withPatience } from './lib/patiently.mjs';
-import { subscriptionAccount, subscriptionConfig, useSubscription } from './lib/claude-code.mjs';
+import { subscriptionAccount, subscriptionConfig, useSubscription, paidProvider } from './lib/claude-code.mjs';
 import { renderSheet, labelsFor, frameText } from './pdf/render.mjs';
 import { rest, where, download, replace, py, readBack, pool, SAME, seenIn } from './relayout-sheets.mjs';
 
@@ -239,7 +239,7 @@ function modelConfigs() {
     cfgs.writer = withPatience(sub.writer, log);
     cfgs.translator = withPatience(sub.translator, log);
   } else {
-    const base = resolveProvider(process.env);
+    const base = paidProvider(process.env);
     cfgs.reader = withPatience(base, log);
     cfgs.translator = withPatience(base, log);
     cfgs.writer = withPatience(Object.assign({}, base, { model: process.env.SHEET_MODEL || base.model }), log);

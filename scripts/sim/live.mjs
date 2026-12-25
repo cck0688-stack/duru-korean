@@ -29,9 +29,8 @@
 //   node scripts/sim/live.mjs [--dry-run] [--signups=N] [--replies=N] [--likes=N]
 
 import crypto from 'node:crypto';
-import { resolveProvider } from '../../api/_providers.js';
 import { withPatience } from '../lib/patiently.mjs';
-import { useSubscription, subscriptionAccount } from '../lib/claude-code.mjs';
+import { useSubscription, subscriptionAccount, paidProvider } from '../lib/claude-code.mjs';
 import { liveProject, DETECT, LANGS, TOPICS, seoulNow, pick, between, shuffle, log } from './lib.mjs';
 import { inventPeople, writePost, writeReply, placeless } from './writer.mjs';
 import { balanced, chooseThread, threadOf } from './run.mjs';
@@ -167,7 +166,7 @@ export async function tick() {
 
   const cfg = withPatience(useSubscription(process.env, 'SIM_PROVIDER')
     ? subscriptionAccount(process.env.SIM_MODEL || 'sonnet')
-    : resolveProvider(process.env), log);
+    : paidProvider(process.env), log);
   cfg.effort = 'low';
   cfg.timeoutMs = 180000;
   log('작성: ' + cfg.label + ' / ' + cfg.model);

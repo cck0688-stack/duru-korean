@@ -13,10 +13,10 @@
 //
 // --dry-run lists what would change and changes nothing.
 
-import { LANGUAGES, translate, resolveProvider } from '../api/_providers.js';
+import { LANGUAGES, translate } from '../api/_providers.js';
 import { resolvePhotos, findPhoto, photoKey } from '../api/_photos.js';
 import { MT } from './lib/mt.mjs';
-import { useSubscription, subscriptionAccount, usageReport } from './lib/claude-code.mjs';
+import { useSubscription, subscriptionAccount, usageReport, paidProvider } from './lib/claude-code.mjs';
 import { withPatience } from './lib/patiently.mjs';
 
 const SUPABASE_URL = (process.env.SUPABASE_URL || 'https://ejiwgvlinlffkyycuyym.supabase.co').replace(/\/+$/, '');
@@ -176,7 +176,7 @@ async function fixPhotos(cfg, photoCfg, token, posts) {
 async function main() {
   const cfg = withPatience(useSubscription(process.env, 'BLOG_PROVIDER')
     ? Object.assign(subscriptionAccount(process.env.BLOG_MODEL || 'sonnet'), { timeoutMs: 300000 })
-    : resolveProvider(process.env), log);
+    : paidProvider(process.env), log);
   let photoCfg = null;
   try { photoCfg = resolvePhotos(process.env); } catch (err) { log('사진 설정: ' + err.message); }
   const token = await signIn();

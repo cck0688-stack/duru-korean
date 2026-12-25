@@ -14,9 +14,8 @@
 //
 //   node scripts/keywords.mjs [--dry-run]
 
-import { resolveProvider } from '../api/_providers.js';
 import { withPatience } from './lib/patiently.mjs';
-import { subscriptionAccount, useSubscription } from './lib/claude-code.mjs';
+import { subscriptionAccount, useSubscription, paidProvider } from './lib/claude-code.mjs';
 import { cleanKeyword } from './lib/sheets.mjs';
 
 const SUPABASE_URL = (process.env.SUPABASE_URL || 'https://ejiwgvlinlffkyycuyym.supabase.co').replace(/\/+$/, '');
@@ -77,7 +76,7 @@ export async function run() {
 
   const cfg = withPatience(useSubscription(process.env, 'SHEET_PROVIDER')
     ? subscriptionAccount(process.env.RELAYOUT_MODEL || 'sonnet')
-    : resolveProvider(process.env), log);
+    : paidProvider(process.env), log);
   cfg.timeoutMs = Number(process.env.DURU_CALL_TIMEOUT_MS) || 240000;
 
   let saved = 0;
